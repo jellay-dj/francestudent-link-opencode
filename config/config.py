@@ -91,8 +91,8 @@ MAX_IMAGE_DOWNLOAD_BYTES = int(
 SESSION_DB_FILE = Path(os.environ.get("FS_SESSION_DB", str(BASE_DIR / "sessions.sqlite3")))
 FS_CHAT_TOTAL_TIMEOUT = float(os.environ.get("FS_CHAT_TOTAL_TIMEOUT", "1800"))
 MAX_TOOL_REPAIR_ROUNDS = int(os.environ.get("FS_MAX_TOOL_REPAIR_ROUNDS", "1"))
-MAX_TOOL_RESULT_CHARS = int(os.environ.get("FS_MAX_TOOL_RESULT_CHARS", "1500"))
-MAX_INITIAL_CONTEXT_CHARS = int(os.environ.get("FS_MAX_INITIAL_CONTEXT_CHARS", "2000"))
+MAX_TOOL_RESULT_CHARS = int(os.environ.get("FS_MAX_TOOL_RESULT_CHARS", "3000"))
+MAX_INITIAL_CONTEXT_CHARS = int(os.environ.get("FS_MAX_INITIAL_CONTEXT_CHARS", "15000"))
 # Forwarding another agent's system prompt makes the France Student models
 # refuse to act: they read it as "this chat is the engine of an external
 # agent". The models carry their own instructions once the client tools are
