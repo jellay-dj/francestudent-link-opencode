@@ -256,7 +256,7 @@ def _initial_content(messages, tools, directory, *, recovered=False):
     # Ne garder que les derniers messages pour limiter la taille du contexte
     # envoye a chaque tour. Le contexte precedent reste disponible sur demande
     # via les outils de lecture de fichiers.
-    keep = 15
+    keep = 50
     recent = messages[-keep:] if len(messages) > keep else messages
 
     parts = []
