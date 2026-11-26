@@ -288,6 +288,7 @@ def _initial_content(messages, tools, directory, *, recovered=False):
     if recovered:
         parts.append("(Reprise de conversation après perte de session.)")
     parts.append("Contexte precedent disponible sur demande (outils de lecture de fichiers).")
+    parts.append("Reponds toujours en francais.")
     return _truncate_context("\n\n".join(parts))
 
 
