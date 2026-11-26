@@ -55,23 +55,38 @@ FS_CLIENT_TOOLS = {
 # candidate OpenCode argument names.
 FS_TO_OPENCODE = {
     "read_file": {
-        "tools": ["read", "readfile", "read_file"],
-        "args": {"path": ["path", "filePath", "file_path"]},
+        "tools": [
+            "read", "readfile", "read_file",
+            "browser_navigate", "browser_open", "browser_fetch",
+            "mcp__*__read", "mcp__*__read_file", "mcp__*__get", "mcp__*__fetch",
+        ],
+        "args": {"path": ["path", "filePath", "file_path", "url", "url"]},
     },
     "list_directory": {
-        "tools": ["list", "ls", "read"],
+        "tools": [
+            "list", "ls", "read",
+            "mcp__*__list", "mcp__*__list_directory", "mcp__*__ls",
+        ],
         "args": {"path": ["path", "filePath"]},
     },
     "search_files": {
-        "tools": ["grep", "search", "search_files"],
+        "tools": [
+            "grep", "search", "search_files",
+            "web_search", "websearch", "web-search",
+            "mcp__*__search", "mcp__*__find", "mcp__*__grep",
+        ],
         "args": {
-            "query": ["pattern", "query", "regex"],
+            "query": ["pattern", "query", "regex", "q"],
             "path": ["path"],
             "max_results": ["limit", "max_results"],
         },
     },
     "run_command": {
-        "tools": ["shell", "bash", "run_command"],
+        "tools": [
+            "shell", "bash", "run_command",
+            "execute", "run", "shell_command",
+            "mcp__*__run", "mcp__*__execute", "mcp__*__run_command", "mcp__*__cmd",
+        ],
         "args": {
             "command": ["command"],
             "cwd": ["workdir", "cwd"],
@@ -79,14 +94,20 @@ FS_TO_OPENCODE = {
         },
     },
     "write_file": {
-        "tools": ["write", "writefile", "write_file"],
+        "tools": [
+            "write", "writefile", "write_file",
+            "mcp__*__write", "mcp__*__write_file", "mcp__*__create",
+        ],
         "args": {
             "path": ["path", "filePath", "file_path"],
             "content": ["content"],
         },
     },
     "edit_file": {
-        "tools": ["edit", "edit_file", "str_replace_editor"],
+        "tools": [
+            "edit", "edit_file", "str_replace_editor",
+            "mcp__*__edit", "mcp__*__edit_file", "mcp__*__replace",
+        ],
         "args": {
             "path": ["path", "filePath", "file_path"],
             "old_text": ["oldString", "old_string", "oldText"],
@@ -121,6 +142,24 @@ def _tool_name(tool):
     return name if isinstance(name, str) else None
 
 
+def _tool_matches_candidate(candidate, available_names):
+    """Vérifie si un candidat correspond à un outil disponible.
+
+    Les candidats peuvent être des noms exacts (ex: "read") ou des motifs
+    avec joker (ex: "mcp__*__read" correspond à "mcp__filesystem__read_file").
+    """
+    if candidate in available_names:
+        return candidate
+    # Motif avec joker : "mcp__*__read" correspond à "mcp__<serveur>__read"
+    if "*" in candidate:
+        parts = candidate.split("*")
+        prefix, suffix = parts[0], parts[1]
+        for name in available_names:
+            if name.startswith(prefix) and name.endswith(suffix):
+                return name
+    return None
+
+
 def _tool_properties(tool):
     function = tool.get("function", tool) if isinstance(tool, dict) else {}
     if not isinstance(function, dict):
@@ -143,14 +182,17 @@ def build_tool_plan(tools):
     for tool in tools or []:
         name = _tool_name(tool)
         if name:
-            available.setdefault(name, tool)
+            available[name] = tool
+
+    available_names = set(available.keys())
 
     plan = {}
     for fs_tool, spec in FS_TO_OPENCODE.items():
         for candidate in spec["tools"]:
-            if candidate not in available:
+            matched_name = _tool_matches_candidate(candidate, available_names)
+            if matched_name is None:
                 continue
-            properties = _tool_properties(available[candidate])
+            properties = _tool_properties(available[matched_name])
             arguments = {}
             for fs_arg, candidates in spec["args"].items():
                 for name in candidates:
@@ -166,7 +208,7 @@ def build_tool_plan(tools):
             # needs can actually be expressed in the OpenCode tool.
             if _required_arguments_available(fs_tool, arguments):
                 plan[fs_tool] = {
-                    "tool": candidate,
+                    "tool": matched_name,
                     "args": arguments,
                     "properties": properties,
                 }

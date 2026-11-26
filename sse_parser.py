@@ -141,7 +141,12 @@ def extract_output_from_events(events):
 
         elif etype == "response.output_text.done":
             if data.get("text"):
-                text_parts = [data["text"]]
+                # Le delta final peut contenir le texte complet ou juste un fragment.
+                # On ne remplace que si le texte complet est plus long que l'accumulé.
+                done_text = data.get("text", "")
+                accumulated = "".join(text_parts)
+                if len(done_text) > len(accumulated):
+                    text_parts = [done_text]
 
         elif etype == "response.output_item.added":
             item = data.get("item", {})
