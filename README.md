@@ -35,60 +35,63 @@ Le pont utilise le **protocole d'outils natif** de France Student (`clientTools`
 
 ## Installation rapide
 
-### 1. Télécharger le projet
+### Option 1 : Installation automatique (recommandé)
 
-```bash
-git clone https://github.com/jellay-dj/francestudent-link-opencode.git
-cd france-student-link-opencode
-```
-
-Ou cliquez sur le bouton vert **Code** → **Download ZIP** sur GitHub, puis extrayez l'archive.
-
-### 2. Installer Python et les dépendances
-
-**Python 3.8+** requis. Puis, dans le dossier du projet :
-
-```bash
-pip install -r requirements.txt
-```
-
-### 3. Connecter votre compte France Student
-
-Le pont utilise **votre session de navigateur** — c'est vous qui vous connectez, aucun mot de passe n'est saisi ni automatisé.
-
-```bash
-# Windows
-node scripts\fs_session_login.js
-
-# Mac / Linux
-node scripts/fs_session_login.js
-```
-
-Une fenêtre Chrome s'ouvre : connectez-vous à France Student, puis revenez dans le terminal et appuyez sur Entrée. Le script crée `.fs-session.json` (fichier secret, ignoré par Git — ne le partagez pas).
-
-> Si votre compte dispose déjà d'une **clé API officielle France Student**, configurez plutôt `FS_AUTH_MODE=api_key` et `FS_API_KEY=<votre clé>` dans le fichier `.env`.
-
-### 4. Lancer le service
-
-**Windows** : double-cliquez sur `run.bat`
+**Windows** : double-cliquez sur `install.bat`
 
 **Mac / Linux** :
-
 ```bash
-./run.sh
+chmod +x install.sh
+./install.sh
 ```
 
-Le service démarre sur `http://127.0.0.1:8765`. Laissez la fenêtre ouverte pendant que vous utilisez OpenCode.
+Le script fait tout pour vous :
+1. Installe les dépendances Python
+2. Configure OpenCode avec les modèles France Student
+3. Installe les 4 agents de maintenance (`@majfs`, `@test`, `@usage`, `@relance`)
 
-### 5. Vérifier que ça marche
+Ensuite :
+1. **Connectez votre compte France Student** : `node scripts\fs_session_login.js`
+2. **Lancez le pont** : `python bridge_server.py` (ou `run.bat`)
+3. **Vérifiez** : `curl http://localhost:8765/health`
 
-Dans un second terminal :
+---
 
+### Option 2 : Installation manuelle
+
+1. Téléchargez le projet :
+   ```bash
+   git clone https://github.com/jellay-dj/francestudent-link-opencode.git
+   cd france-student-link-opencode
+   ```
+2. Installez les dépendances :
+   ```bash
+   pip install -r requirements.txt
+   ```
+3. Connectez votre compte France Student :
+   ```bash
+   node scripts\fs_session_login.js
+   ```
+4. Lancez le pont :
+   ```bash
+   python bridge_server.py
+   ```
+
+---
+
+## Mise à jour du pont
+
+Quand une nouvelle version est disponible sur GitHub :
+
+**Windows** : double-cliquez sur `update.bat`
+
+**Mac / Linux** :
 ```bash
-curl http://localhost:8765/health
+chmod +x update.sh
+./update.sh
 ```
 
-Vous devez voir : `"status":"ok"` et `"authenticated":true`.
+Le script fait tout : met à jour le code depuis GitHub, met à jour les dépendances Python et recharge la configuration OpenCode. Ensuite, redémarrez simplement le pont (`Ctrl+C` puis `python bridge_server.py`).
 
 ---
 
@@ -111,8 +114,6 @@ Ce script :
 - remplace uniquement la section `providers.france-student` de votre configuration OpenCode,
 - ajoute le plugin de session France Student s'il manque,
 - préserve vos autres providers, plugins et modèle par défaut.
-
-Puis rechargez OpenCode (`Ctrl+Shift+P` → "Reload Window" ou utilisez le CLI OpenCode : `& $openCodeCli reload`).
 
 Les modèles apparaissent sous `france-student/<id>` (ex: `france-student/gpt-6-astra`).
 
@@ -167,7 +168,7 @@ Le pont inclut 4 agents qui s'exécutent directement (sans passer par un modèle
 
 | Agent | Rôle | Commande OpenCode |
 |---|---|---|
-| `@majfs` | Rafraîchit le catalogue des modèles France Student depuis le catalogue live | `@majfs` |
+| `@majfs` | Rafraîchit le catalogue des modèles France Student | `@majfs` |
 | `@test` | Teste la connexion à France Student en envoyant `$opencodetest` | `@test` |
 | `@usage` | Affiche les quotas et l'usage France Student (messages/heure, conversations/jour, budget chat, tokens) | `@usage` |
 | `@relance` | Donne les instructions pour relancer le pont et OpenCode | `@relance` |
@@ -268,6 +269,10 @@ france-student-link-opencode/
 ├── docs/                # Documentation de référence (FS_CLIENT_TOOLS, FS_API_ACCESS, etc.)
 ├── run.bat              # Lancement Windows
 ├── run.sh               # Lancement Mac / Linux
+├── install.bat          # Installation automatique Windows
+├── install.sh           # Installation automatique Mac / Linux
+├── update.bat           # Mise à jour Windows
+├── update.sh            # Mise à jour Mac / Linux
 ├── .env.example         # Modèle de configuration (à copier en .env)
 └── .gitignore           # Protège les données sensibles
 ```
