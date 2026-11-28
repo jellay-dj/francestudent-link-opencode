@@ -316,6 +316,20 @@ def _new_activities(messages, row):
         if (index, message) in new_users:
             activities.append((index, "user", message, None))
 
+    # Inclure aussi tous les messages assistant qui contiennent du texte
+    # (réponses du modèle entre les appels d'outils). Sans cela, l'IA ne voit
+    # que le dernier message et oublie ses étapes intermédiaires.
+    for index, message in enumerate(messages):
+        if message.get("role") != "assistant":
+            continue
+        content = _content_text(message.get("content"))
+        if not content:
+            continue
+        # Éviter les doublons : ne pas inclure si déjà présent
+        if any(item[1] == "assistant" and item[2] is message for item in activities):
+            continue
+        activities.append((index, "assistant", message, None))
+
     tool_names = _tool_names_by_id(messages, row.get("pending_tool_calls", {}))
     newly_seen_ids = []
     for index, message in enumerate(messages):
@@ -343,6 +357,10 @@ def _activity_text(activities, tool_names):
     blocks = []
     for _index, kind, message, tool_id in activities:
         if kind == "user":
+            content = _content_text(message.get("content"))
+            if content:
+                blocks.append(content)
+        elif kind == "assistant":
             content = _content_text(message.get("content"))
             if content:
                 blocks.append(content)
