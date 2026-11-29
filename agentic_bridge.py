@@ -255,16 +255,17 @@ def _truncate_context(text):
 def _clean_text_for_fs(text):
     """Nettoie le texte avant l'envoi a France Student.
 
-    Supprime les balises non supportees par l'API France Student (ex: <compaction>)
-    qui provoqueraient une erreur 400 BAD_REQUEST.
+    Supprime toutes les balises XML/HTML non supportees par l'API France Student
+    (ex: <compaction>, <function_call>, <tool_use>, etc.) qui provoqueraient
+    une erreur 400 BAD_REQUEST. Garde uniquement le texte brut.
     """
     import re
-    # Supprimer les balises <compaction>...</compaction> et leurs variantes
-    text = re.sub(r"<compaction[^>]*>.*?</compaction>", "", text, flags=re.DOTALL | re.IGNORECASE)
-    # Supprimer les balises ouvertes orphelines
-    text = re.sub(r"<compaction[^>]*>", "", text, flags=re.IGNORECASE)
-    text = re.sub(r"</compaction>", "", text, flags=re.IGNORECASE)
-    return text
+    # Supprimer toutes les balises XML/HTML et garder uniquement le texte
+    text = re.sub(r"<[^>]+>", "", text)
+    # Nettoyer les espaces multiples laisses par la suppression
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    text = re.sub(r" {2,}", " ", text)
+    return text.strip()
 
 
 def _initial_content(messages, tools, directory, *, recovered=False):
