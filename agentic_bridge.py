@@ -252,6 +252,21 @@ def _truncate_context(text):
     return text[:head] + "\n[contexte tronqué]\n" + text[-tail:]
 
 
+def _clean_text_for_fs(text):
+    """Nettoie le texte avant l'envoi a France Student.
+
+    Supprime les balises non supportees par l'API France Student (ex: <compaction>)
+    qui provoqueraient une erreur 400 BAD_REQUEST.
+    """
+    import re
+    # Supprimer les balises <compaction>...</compaction> et leurs variantes
+    text = re.sub(r"<compaction[^>]*>.*?</compaction>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    # Supprimer les balises ouvertes orphelines
+    text = re.sub(r"<compaction[^>]*>", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"</compaction>", "", text, flags=re.IGNORECASE)
+    return text
+
+
 def _initial_content(messages, tools, directory, *, recovered=False):
     # Ne garder que les derniers messages pour limiter la taille du contexte
     # envoye a chaque tour. Le contexte precedent reste disponible sur demande
@@ -264,6 +279,9 @@ def _initial_content(messages, tools, directory, *, recovered=False):
         role = message.get("role", "user")
         text = _content_text(message.get("content"))
         if not text:
+            continue
+        text = _clean_text_for_fs(text)
+        if not text.strip():
             continue
         if role in ("system", "developer"):
             if FORWARD_SYSTEM_PROMPT:
