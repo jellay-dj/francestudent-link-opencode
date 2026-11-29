@@ -93,6 +93,26 @@ chmod +x update.sh
 
 Le script fait tout : met à jour le code depuis GitHub, met à jour les dépendances Python et recharge la configuration OpenCode. Ensuite, redémarrez simplement le pont (`Ctrl+C` puis `python bridge_server.py`).
 
+Le script fait tout : met à jour le code depuis GitHub, met à jour les dépendances Python et recharge la configuration OpenCode. Ensuite, redémarrez simplement le pont (`Ctrl+C` puis `python bridge_server.py`).
+
+---
+
+## Consulter l'usage sans le pont (`check_usage.py`)
+
+Si le pont est arrêté, ou si vous avez épuisé votre quota horaire France Student (60 messages/heure), vous pouvez quand même consulter votre usage et vos quotas directement via l'API France Student, sans passer par le pont :
+
+```bash
+python scripts\check_usage.py
+```
+
+Ce script lit votre jeton d'authentification depuis `.fs-session.json` (créé par `fs_session_login.js`) et appelle directement l'API France Student. Il affiche :
+
+- Votre budget chat utilisé (en %)
+- Les limites de taux actives
+- Votre consommation de tokens (prompt, completion, reasoning)
+
+Aucun message France Student n'est consommé.
+
 ---
 
 ## Configurer OpenCode
@@ -264,6 +284,7 @@ france-student-link-opencode/
 ├── fs_actions.py        # Actions déterministes (majfs, test, usage, relance)
 ├── scripts/majfs.py     # Rafraîchit le catalogue et la config OpenCode
 ├── scripts/fs_session_login.js  # Exporte votre session navigateur
+├── scripts/check_usage.py       # Consulte les quotas sans le pont
 ├── scripts/export_opencode_config.py  # Met à jour votre configuration OpenCode
 ├── tests/               # 49 tests unitaires
 ├── docs/                # Documentation de référence (FS_CLIENT_TOOLS, FS_API_ACCESS, etc.)
