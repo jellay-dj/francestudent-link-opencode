@@ -108,7 +108,25 @@ def apply_config(target_path, generated_config, default_model=None):
     providers = existing.setdefault("providers", {})
     if not isinstance(providers, dict):
         raise RuntimeError("OpenCode config providers must be an object; no file was changed.")
-    providers["france-student"] = generated_config["providers"]["france-student"]
+
+    # Fusionner les modèles existants avec le nouveau catalogue pour
+    # garder les modeles qui ne sont plus dans le catalogue FS (ex: claude-fable-5-2
+    # qui fonctionne encore de temps en temps).
+    fs_existing = providers.get("france-student", {})
+    fs_existing_models = fs_existing.get("models", {}) if isinstance(fs_existing, dict) else {}
+    fs_new = generated_config["providers"]["france-student"]
+    fs_new_models = fs_new.get("models", {})
+
+    # Commencer par les anciens modèles (pour les garder), puis ajouter/mettre
+    # a jour avec les nouveaux. Un modele absent du catalogue FS reste donc
+    # disponible dans OpenCode.
+    merged_models = {}
+    merged_models.update(fs_existing_models)
+    merged_models.update(fs_new_models)
+
+    merged_fs = dict(fs_new)
+    merged_fs["models"] = merged_models
+    providers["france-student"] = merged_fs
 
     plugins = existing.setdefault("plugins", [])
     if not isinstance(plugins, list):
