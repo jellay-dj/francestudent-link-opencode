@@ -57,6 +57,49 @@ def _refresh_models(force=False):
     return CACHED_MODELS
 
 
+def validate_models():
+    """Vérifie que les modèles configurés dans OpenCode existent encore dans le catalogue FS.
+
+    Affiche un avertissement pour les modèles qui ont disparu du catalogue,
+    afin de savoir lesquels ne fonctionneront plus.
+    """
+    try:
+        models = _refresh_models(force=True)
+    except Exception as exc:
+        print(f"[validate_models] Impossible de récupérer le catalogue FS : {exc}")
+        return
+
+    fs_model_ids = {m.get("id") for m in models if isinstance(m, dict)}
+    fs_agent_ids = {str(m.get("id")) for m in models if isinstance(m, dict)}
+
+    # Vérifier les modèles configurés dans OpenCode
+    try:
+        import json
+        config_path = Path.home() / ".config" / "opencode" / "opencode.json"
+        if not config_path.exists():
+            return
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        provider = config.get("providers", {}).get("france-student", {})
+        opencode_models = provider.get("models", {})
+    except Exception:
+        return
+
+    missing = []
+    for model_id in fs_existing_models:
+        if model_id not in fs_agent_ids:
+            missing.append(model_id)
+
+    if missing:
+        print("\n" + "=" * 60)
+        print("ATTENTION : Certains modèles ne sont plus dans le catalogue FS :")
+        for m in missing:
+            print(f"  - {m}")
+        print("  Ces modèles ne fonctionneront plus. Utilisez @majfs pour rafraîchir.")
+        print("=" * 60 + "\n")
+    else:
+        print(f"[validate_models] Tous les {len(fs_existing_models)} modèles configurés sont présents dans le catalogue FS.")
+
+
 def _get_default_agent_id():
     try:
         models = _refresh_models()
@@ -888,8 +931,12 @@ def main():
     )
     print(f">>> Bridge Service démarré sur http://{SERVER_HOST}:{SERVER_PORT}")
     print(f"   Health: http://{SERVER_HOST}:{SERVER_PORT}/health")
-    print(f"   Models: http://{SERVER_HOST}:{SERVER_PORT}/models")
+    print(f"   Models: http://{SERVER_HOST}:{SERVER_PORT}/v1/models")
     print(f"   OpenAI: http://{SERVER_HOST}:{SERVER_PORT}/v1/chat/completions")
+
+    # Vérifier que les modèles configurés dans OpenCode existent encore dans le catalogue FS
+    validate_models()
+
     app.run(host=SERVER_HOST, port=SERVER_PORT, debug=False, threaded=True)
 
 
