@@ -20,7 +20,6 @@ const ROOT = path.resolve(__dirname, '..');
 const OUTPUT = path.join(ROOT, '.fs-session.json');
 const PROFILE = path.join(ROOT, '.chrome-profile');
 const LOGIN_URL = 'https://ia.francestudent.org/login';
-const APP_URL = 'https://ia.francestudent.org/';
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -72,7 +71,7 @@ async function main() {
             process.stdin.once('data', resolve);
         });
 
-        await page.goto(APP_URL, { waitUntil: 'networkidle2', timeout: 60000 }).catch(() => {});
+        await page.goto(LOGIN_URL, { waitUntil: 'networkidle2', timeout: 60000 }).catch(() => {});
         await sleep(2000);
 
         const cookies = await browser.cookies([
@@ -112,3 +111,5 @@ main().catch(err => {
     console.error(`[fs_session_login] ERREUR: ${err.message}`);
     process.exit(1);
 });
+
+
